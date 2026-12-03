@@ -108,7 +108,7 @@
     <ol class="mt-5 grid gap-4 text-sm sm:grid-cols-4">
       <li>
         <p class="font-semibold">Here, now</p>
-        <p class="mt-1 text-base-content/70">A preview only you have the link to.</p>
+        <p class="mt-1 text-base-content/70">A prototype only you have the link to.</p>
       </li>
       <li>
         <p class="font-semibold">Your computer</p>
