@@ -132,11 +132,11 @@ defmodule Mix.Tasks.Cms.NewTest do
       end)
 
       # --- CredoChecks ------------------------------------------------------
-      # validate_credo_exs/1 wants both requires plus the eval_file
+      # The framework checks come from client_utils; only local ones are required.
       assert_file("cms_blog/.credo.exs", fn file ->
-        assert file =~ "credo_checks/framework"
-        assert file =~ "credo_checks/local"
-        assert file =~ "credo_checks/framework/checks.exs"
+        assert file =~ "ClientUtils.Check.NoControlFlowInTests"
+        assert file =~ "credo_checks/local/checks.exs"
+        refute file =~ "credo_checks/framework"
       end)
 
       # --- ProjectStructure -------------------------------------------------
@@ -251,10 +251,15 @@ defmodule Mix.Tasks.Cms.NewTest do
       # refuses to run anywhere the default is older — naming neither the fix
       # nor the version to install. `mix deps.get` succeeds first, so the tree
       # looks healthy right up until the first task that matters.
-      tool_versions = File.read!("cms_blog/.tool-versions")
-      otp_release = to_string(:erlang.system_info(:otp_release))
-      otp_version = Path.join([to_string(:code.root_dir()), "releases", otp_release, "OTP_VERSION"]) |> File.read!() |> String.trim()
-      assert tool_versions == "erlang #{otp_version}\nelixir #{System.version()}-otp-#{otp_release}\n"
+      # The pin is the generator's target toolchain, not whatever the
+      # generating machine runs, and the Dockerfile builds on the same pair.
+      assert File.read!("cms_blog/.tool-versions") ==
+               "erlang #{Phx.New.Toolchain.otp()}\nelixir #{Phx.New.Toolchain.elixir()}-otp-#{Phx.New.Toolchain.otp_major()}\n"
+
+      dockerfile = File.read!("cms_blog/Dockerfile")
+      assert dockerfile =~ "ARG ELIXIR_VERSION=#{Phx.New.Toolchain.elixir()}\n"
+      assert dockerfile =~ "ARG OTP_VERSION=#{Phx.New.Toolchain.otp()}\n"
+      assert dockerfile =~ "ARG DEBIAN_VERSION=bookworm-#{Phx.New.Toolchain.image_date()}-slim\n"
 
       # One encrypted env per environment, because story 967 keys them per
       # environment too.
