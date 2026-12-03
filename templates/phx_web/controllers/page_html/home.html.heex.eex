@@ -1,23 +1,39 @@
 <Layouts.flash_group flash={@flash} />
 <main class="mx-auto max-w-5xl px-6 py-12 sm:py-20">
+  <%# The CodeMySpec home page sends a person here the moment this app is built:
+      this page is the next stop of that tour, not a new start. %>
   <div class="flex items-center justify-between gap-4">
-    <p class="inline-flex items-center gap-2 rounded-full border border-success/40 px-3 py-1 text-sm font-medium">
-      <span class="relative flex size-2.5">
-        <span class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60"></span>
-        <span class="relative inline-flex size-2.5 rounded-full bg-success"></span>
-      </span>
-      <%= @app_module %> is running
-    </p><%= if @css do %>
+    <a
+      href="https://codemyspec.com/#step-2"
+      class="text-sm font-semibold text-base-content/70 underline-offset-4 hover:underline"
+    >
+      ← Back to the tour
+    </a><%= if @css do %>
     <Layouts.theme_toggle /><% end %>
   </div>
 
+  <ol class="mt-8 grid gap-2 font-mono text-xs sm:grid-cols-4" aria-label="Where you are">
+    <li class="rounded-field border border-base-300 px-3 py-2 text-base-content/60">
+      <span class="text-success">✓</span> Signed up
+    </li>
+    <li class="rounded-field border border-base-300 px-3 py-2 text-base-content/60">
+      <span class="text-success">✓</span> Your app is running
+    </li>
+    <li class="rounded-field border-2 border-primary px-3 py-2 font-semibold" aria-current="step">
+      → Connect Claude
+    </li>
+    <li class="rounded-field border border-dashed border-base-300 px-3 py-2 text-base-content/50">
+      Tell it what to be
+    </li>
+  </ol>
+
   <h1 class="mt-10 text-4xl font-bold leading-[1.05] tracking-tight text-balance sm:text-6xl">
-    This is your app. <span class="text-primary">Connect Claude and tell it what to be.</span>
+    This is your app. <span class="text-primary">Next, connect Claude.</span>
   </h1>
   <p class="mt-6 max-w-2xl text-lg leading-relaxed text-base-content/75">
-    It is a real application and it already works. Right now it does one thing: show you
-    this page. Connect Claude, say what you need in plain words, and it builds it here
-    while you watch.
+    You signed up a minute ago and it is already running: a real application, at its own
+    address. Right now it does one thing, which is show you this page. Connect Claude and
+    it becomes whatever you ask for.
   </p>
   <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
     <a
@@ -35,40 +51,27 @@
       Using another AI tool? →
     </a>
   </div>
-  <p class="mt-3 text-sm text-base-content/60">Free. One click, one sign-in, nothing to install.</p>
+  <p class="mt-3 text-sm text-base-content/60">
+    Free. One click, then sign in with the account you just made.
+  </p>
 
-  <section class="mt-14" aria-labelledby="next-steps">
-    <h2 id="next-steps" class="font-mono text-xs uppercase tracking-[0.18em] text-primary">
-      Three steps
-    </h2>
-    <ol class="mt-5 grid gap-5 md:grid-cols-3">
-      <li class="rounded-box border border-base-300 bg-base-200 p-6">
-        <p class="font-mono text-sm text-primary">01</p>
-        <h3 class="mt-2 text-xl font-semibold">Connect Claude</h3>
-        <p class="mt-2 leading-relaxed text-base-content/75">
-          Press the button, add CodeMySpec in Claude, and sign in with the account you
-          made this app with.
-        </p>
-      </li>
-      <li class="rounded-box border border-base-300 bg-base-200 p-6">
-        <p class="font-mono text-sm text-primary">02</p>
-        <h3 class="mt-2 text-xl font-semibold">Say what you need</h3>
-        <p class="mt-2 leading-relaxed text-base-content/75">
-          In Claude, the way you would tell a person. For example:
-        </p>
-        <p class="mt-4 rounded-field bg-base-100 px-3 py-2 text-sm font-medium">
-          "I need to track my jobs and send the invoices."
-        </p>
-      </li>
-      <li class="rounded-box border border-base-300 bg-base-200 p-6">
-        <p class="font-mono text-sm text-primary">03</p>
-        <h3 class="mt-2 text-xl font-semibold">Watch it change</h3>
-        <p class="mt-2 leading-relaxed text-base-content/75">
-          Come back to this address. This page is the first thing to go, and what replaces
-          it is yours. Don't like it? Say so, and it changes again.
-        </p>
-      </li>
-    </ol>
+  <section class="mt-14 grid gap-5 md:grid-cols-2" aria-label="After you connect">
+    <div class="rounded-box border border-base-300 bg-base-200 p-6">
+      <p class="font-mono text-xs uppercase tracking-[0.18em] text-primary">Then say this</p>
+      <p class="mt-3 leading-relaxed text-base-content/75">
+        In Claude, the way you would tell a person. For example:
+      </p>
+      <p class="mt-4 rounded-field bg-base-100 px-3 py-2 font-medium">
+        "I need to track my jobs and send the invoices."
+      </p>
+    </div>
+    <div class="rounded-box border border-base-300 bg-base-200 p-6">
+      <p class="font-mono text-xs uppercase tracking-[0.18em] text-primary">Then come back here</p>
+      <p class="mt-3 leading-relaxed text-base-content/75">
+        This page is the first thing to go, and what replaces it is yours. Don't like it?
+        Say so, and it changes again.
+      </p>
+    </div>
   </section>
 
   <section class="mt-14 grid gap-10 md:grid-cols-2" aria-label="What you have">
@@ -111,44 +114,41 @@
 
   <section class="mt-14 rounded-box border border-base-300 p-6 sm:p-8" aria-labelledby="where-next">
     <h2 id="where-next" class="font-mono text-xs uppercase tracking-[0.18em] text-primary">
-      Where this goes
+      The rest of the tour
     </h2>
-    <ol class="mt-5 grid gap-4 text-sm sm:grid-cols-4">
+    <ol class="mt-5 grid gap-4 text-sm sm:grid-cols-3">
       <li>
-        <p class="font-semibold">Here, now</p>
-        <p class="mt-1 text-base-content/70">A prototype only you have the link to.</p>
-      </li>
-      <li>
-        <p class="font-semibold">Your computer</p>
+        <p class="font-semibold">Bring in the team</p>
         <p class="mt-1 text-base-content/70">
-          A whole team builds it: product, design, engineers, QA.
+          On your computer: product, design, engineers and QA build it properly. Free.
         </p>
       </li>
       <li>
-        <p class="font-semibold">A shared server</p>
+        <p class="font-semibold">A dev server you all share</p>
         <p class="mt-1 text-base-content/70">When more than one of you needs in.</p>
       </li>
       <li>
-        <p class="font-semibold">Production</p>
+        <p class="font-semibold">Release like a real company</p>
         <p class="mt-1 text-base-content/70">
           Tested releases to real customers, on our servers or yours.
         </p>
       </li>
     </ol>
-    <div class="mt-8 flex flex-wrap items-center gap-4 border-t border-base-300 pt-6">
-      <p class="text-lg font-semibold">It all starts with one click.</p>
+    <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-base-300 pt-6">
       <a
-      href="https://claude.ai/plugins/id/plugin_01EiYm41Y9buxZpfEhQJE6tj?via=directory"
-      target="_blank"
-      rel="noopener"
-      class="inline-flex items-center justify-center rounded-field bg-primary px-6 py-3 text-lg font-semibold text-primary-content shadow-sm hover:brightness-110"
-    >
-      Connect Claude
-    </a>
+        href="https://claude.ai/plugins/id/plugin_01EiYm41Y9buxZpfEhQJE6tj?via=directory"
+        target="_blank"
+        rel="noopener"
+        class="inline-flex items-center justify-center rounded-field bg-primary px-5 py-2.5 font-semibold text-primary-content shadow-sm hover:brightness-110"
+      >
+        Connect Claude
+      </a>
+      <a
+        href="https://codemyspec.com/#step-3"
+        class="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+      >
+        Pick the tour back up →
+      </a>
     </div>
-    <p class="mt-6 text-sm text-base-content/70">
-      Stop at any step. Built with
-      <a href="https://codemyspec.com" class="font-semibold text-primary underline-offset-4 hover:underline">CodeMySpec</a>.
-    </p>
   </section>
 </main>
