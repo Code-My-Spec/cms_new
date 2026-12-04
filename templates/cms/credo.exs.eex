@@ -36,24 +36,24 @@
               do: elem(Code.eval_file(".code_my_spec/credo_checks/local/checks.exs"), 0),
               else: []
             ) ++
-            #
-            # `Credo.Check.Warning.WrongTestFilename` (EX5030) flags any file
-            # under `test/` that uses an ExUnit case template and is not named
-            # `*_test.exs`. Every acceptance spec in a CodeMySpec project is
-            # named `*_spex.exs` by design — `mix spex`'s own default pattern is
-            # `test/spex/**/*_spex.exs`, and the `bdd_specs_exist` task dictates
-            # those exact paths — so the check fires on every one of them.
-            # Measured on one project: 282 findings, all of them the convention
-            # working correctly.
-            #
-            # Reconfigured rather than disabled. What it is actually for — a
-            # test file `mix test` will silently skip because it is misnamed —
-            # is still worth catching; it just has one more valid ending here.
-            #
-            # Guarded because the check is newer than some pinned credos (absent
-            # in 1.7.15, present in 1.7.19), and naming a module that does not
-            # exist would break `mix credo` for everyone on the older one.
             if Code.ensure_loaded?(Credo.Check.Warning.WrongTestFilename) do
+              #
+              # `Credo.Check.Warning.WrongTestFilename` (EX5030) flags any file
+              # under `test/` that uses an ExUnit case template and is not named
+              # `*_test.exs`. Every acceptance spec in a CodeMySpec project is
+              # named `*_spex.exs` by design — `mix spex`'s own default pattern is
+              # `test/spex/**/*_spex.exs`, and the `bdd_specs_exist` task dictates
+              # those exact paths — so the check fires on every one of them.
+              # Measured on one project: 282 findings, all of them the convention
+              # working correctly.
+              #
+              # Reconfigured rather than disabled. What it is actually for — a
+              # test file `mix test` will silently skip because it is misnamed —
+              # is still worth catching; it just has one more valid ending here.
+              #
+              # Guarded because the check is newer than some pinned credos (absent
+              # in 1.7.15, present in 1.7.19), and naming a module that does not
+              # exist would break `mix credo` for everyone on the older one.
               [
                 {Credo.Check.Warning.WrongTestFilename,
                  files: %{

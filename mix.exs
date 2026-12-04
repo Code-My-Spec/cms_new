@@ -100,7 +100,15 @@ defmodule Phx.New.MixProject do
       # `MIX_ENV=docs mix hex.publish` works. Upstream publishes from CI where
       # that env is set for them; here it is one more thing to remember, and the
       # error names ex_doc rather than the environment it actually wanted.
-      {:ex_doc, "~> 0.24", only: :dev, runtime: false}
+      {:ex_doc, "~> 0.24", only: :dev, runtime: false},
+      # Only what a generated project's `.formatter.exs` names (its
+      # `import_deps` and the HEEx plugin), so the suite can run `mix format
+      # --check-formatted` on a generated project without fetching that
+      # project's own dependencies. Test only: the archive is built in prod.
+      # Keep both requirements equal to the ones `phx_single/mix.exs.eex` gives
+      # a project: the HEEx formatter's output differs between 1.1 and 1.2.
+      {:phoenix_live_view, "~> 1.2.0-rc.3", only: :test, runtime: false},
+      {:ecto_sql, "~> 3.13", only: :test, runtime: false}
     ]
   end
 

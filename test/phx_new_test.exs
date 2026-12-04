@@ -125,7 +125,7 @@ defmodule Mix.Tasks.Phx.NewTest do
       # Found live on a per-copy QA run: metric_flow's node_modules was never
       # installed, so every phx-click was dead.
       assert_file("phx_blog/mix.exs", fn file ->
-        assert file =~ "\"assets.setup\": [&npm_install/1,",
+        assert file =~ "\"assets.setup\": [\n        &npm_install/1,",
                "assets.setup no longer installs npm dependencies conditionally"
 
         assert file =~ ~r/defp npm_install\(args\) do/,

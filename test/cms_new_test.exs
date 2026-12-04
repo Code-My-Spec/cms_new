@@ -292,6 +292,54 @@ defmodule Mix.Tasks.Cms.NewTest do
     end)
   end
 
+  # A project's first CI runs `mix format --check-formatted` (`just ci`), so a
+  # template the formatter would change fails every new project before any of
+  # its own code exists. `--no-install` is how the preview server generates.
+  #
+  # Each file goes through the formatter the project's `.formatter.exs` names
+  # for it, with that file's options, taken from this project's test
+  # dependencies: nothing is fetched. `mix format` itself is not run, because
+  # it reads the dependencies and the build of the project in the current
+  # directory, and that is the generated one, which has neither.
+  @deps_path Mix.Project.deps_path()
+
+  for flags <- [[], ~w(--no-ecto), ~w(--no-live), ~w(--no-tailwind), ~w(--no-assets)] do
+    test "a generated project is formatted (#{Enum.join(flags, " ")})" do
+      in_tmp("cms new format", fn ->
+        Mix.Tasks.Cms.New.run([@app_name, "--no-install" | unquote(flags)])
+
+        assert File.cd!(@app_name, &unformatted/0) == []
+      end)
+    end
+  end
+
+  defp unformatted do
+    {config, _} = Code.eval_file(".formatter.exs")
+    assert config[:plugins] == [Phoenix.LiveView.HTMLFormatter]
+
+    locals =
+      Enum.flat_map(config[:import_deps], fn dep ->
+        {exported, _} = Code.eval_file(Path.join([@deps_path, to_string(dep), ".formatter.exs"]))
+        exported[:export][:locals_without_parens]
+      end)
+
+    files = config[:inputs] |> Enum.flat_map(&Path.wildcard(&1, match_dot: true)) |> Enum.uniq()
+    assert Enum.any?(files, &String.ends_with?(&1, ".heex"))
+
+    Enum.reject(files, fn file ->
+      source = File.read!(file)
+
+      formatted =
+        if Path.extname(file) == ".heex" do
+          Phoenix.LiveView.HTMLFormatter.format(source, extension: ".heex", file: file)
+        else
+          [Code.format_string!(source, file: file, locals_without_parens: locals), ?\n]
+        end
+
+      IO.iodata_to_binary(formatted) == source
+    end)
+  end
+
   @tag :boot
   @tag timeout: 600_000
   test "a generated project boots and serves before Sam owns any infrastructure" do
