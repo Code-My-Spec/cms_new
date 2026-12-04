@@ -111,6 +111,9 @@ defmodule <%= @app_module %>.MixProject do
       # for is the point. Pin it if that ever stops being true.
       {:boundary, "~> 0.10.4"},
       {:client_utils, ">= 0.0.0"},
+      # `mix client_utils.hosting.upgrade` (the workflow callers' pin, the files
+      # client_utils owns) is written with Igniter.
+      {:igniter, "~> 0.6", only: [:dev, :test]},
       {:credo, "~> 1.7.13", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.14.1", only: [:dev, :test], runtime: false},
       {:sexy_spex, "~> 0.2", only: [:dev, :test]},

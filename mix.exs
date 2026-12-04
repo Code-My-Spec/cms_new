@@ -108,7 +108,13 @@ defmodule Phx.New.MixProject do
       # Keep both requirements equal to the ones `phx_single/mix.exs.eex` gives
       # a project: the HEEx formatter's output differs between 1.1 and 1.2.
       {:phoenix_live_view, "~> 1.2.0-rc.3", only: :test, runtime: false},
-      {:ecto_sql, "~> 3.13", only: :test, runtime: false}
+      {:ecto_sql, "~> 3.13", only: :test, runtime: false},
+      # The hosting templates are copies of client_utils' (an archive cannot
+      # call it while generating): the suite compares a generated project with
+      # what ClientUtils.Hosting renders. No igniter beside it: igniter names
+      # phx_new as an optional application, which puts an installed phx_new
+      # archive back on the code path, over this tree's own Phx.New modules.
+      {:client_utils, "~> 0.7.3", only: :test, runtime: false}
     ]
   end
 

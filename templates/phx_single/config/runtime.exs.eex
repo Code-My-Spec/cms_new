@@ -122,6 +122,12 @@ if config_env() == :prod do
       exclude: [paths: ["/health"], hosts: ["localhost", "127.0.0.1"]]
     ]
 
+  config :opentelemetry, traces_exporter: :otlp
+
+  config :opentelemetry_exporter,
+    otlp_protocol: :http_protobuf,
+    otlp_endpoint: System.get_env("OTEL_EXPORTER_OTLP_ENDPOINT", "http://cms-otel-collector:4318")
+
   # ## SSL Support
   #
   # To get SSL working, you will need to add the `https` key

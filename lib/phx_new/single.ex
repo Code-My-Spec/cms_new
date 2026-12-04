@@ -15,16 +15,7 @@ defmodule Phx.New.Single do
      # Endpoint, so it belongs to the web namespace, not the app one.
      "phx_single/lib/app_name/application.ex.eex": "lib/:lib_web_name/application.ex",
      "phx_single/lib/app_name.ex.eex": "lib/:app.ex",
-     # `rel/overlays/bin/migrate` calls `<App>.Release.migrate/0`, so the
-     # module it calls has to exist. Without it the deploy reaches the
-     # migration container and dies on `UndefinedFunctionError`, reported as
-     # "Migration failed (exit 1) — the previous version is still serving".
-     "phx_single/lib/app_name/release.ex.eex": "lib/:app/release.ex",
      "phx_web/controllers/error_json.ex.eex": "lib/:lib_web_name/controllers/error_json.ex",
-     # Health endpoint ships regardless of --no-html: the deploy proxy gates
-     # the traffic swap on it either way.
-     "phx_web/controllers/health_controller.ex.eex":
-       "lib/:lib_web_name/controllers/health_controller.ex",
      "phx_web/controllers/verify_controller.ex.eex":
        "lib/:lib_web_name/controllers/verify_controller.ex",
      # Mints the token the preview pane's own frame redeems to sign in without
@@ -166,28 +157,34 @@ defmodule Phx.New.Single do
      "cms/spex_case.ex.eex": "test/support/spex_case.ex"}
   ])
 
-  # Deploy boilerplate. Always emitted, no flag: the setup routine fills in
-  # values and runs commands rather than generating files, so it can assume
-  # these exist. A library carries a few files it will never use; that is the
-  # accepted cost of removing a code path.
-  template(:deploy, [
+  # CodeMySpec hosting's files: copies of client_utils'
+  # priv/templates/hosting, rendered with its installer's assigns, so a
+  # generated app is what `mix client_utils.hosting.install` leaves. The suite
+  # compares the two. Always emitted, no flag. gen_deploy/1 renders them; the
+  # targets with `:env` and `:lib_web_name` are filled in there.
+  template(:hosting, [
     {:eex, :project,
-     "deploy/Dockerfile.eex": "Dockerfile",
-     "deploy/deploy.yml.eex": "config/deploy.yml",
-     "deploy/deploy.uat.yml.eex": "config/deploy.uat.yml",
-     "deploy/sops.yaml.eex": ".sops.yaml",
-     "deploy/migrate.eex": "rel/overlays/bin/migrate",
-     "deploy/server.eex": "rel/overlays/bin/server",
-     "deploy/deploy_script.eex": "bin/deploy",
-     "deploy/kamal_secrets.eex": ".kamal/secrets",
-     "deploy/backup_script.eex": "bin/backup"}
+     "hosting/docker/Dockerfile.eex": "Dockerfile",
+     "hosting/kamal/deploy.yml.eex": "config/deploy.yml",
+     "hosting/kamal/deploy.env.yml.eex": "config/deploy.:env.yml",
+     "hosting/kamal/secrets.eex": ".kamal/secrets",
+     "hosting/kamal/secrets-common.eex": ".kamal/secrets-common",
+     "hosting/bin/server.eex": "rel/overlays/bin/server",
+     "hosting/bin/migrate.eex": "rel/overlays/bin/migrate",
+     "hosting/callers/provision-environment.yml.eex":
+       ".github/workflows/provision-environment.yml",
+     "hosting/callers/deploy.yml.eex": ".github/workflows/deploy.yml",
+     "hosting/callers/backup.yml.eex": ".github/workflows/backup.yml",
+     "hosting/callers/restore.yml.eex": ".github/workflows/restore.yml",
+     "hosting/release.ex.eex": "lib/:app/release.ex",
+     "hosting/health_controller.ex.eex": "lib/:lib_web_name/controllers/health_controller.ex"}
   ])
 
-  # Rendered by gen_deploy/1 into one file per environment; the target below
-  # is a placeholder that is never used.
-  template(:deploy_envs, [
-    {:eex, :project, "deploy/env_placeholder.enc.env.eex": "envs/placeholder.enc.env"}
-  ])
+  # Equal to ClientUtils.Hosting's pin/0 and collector/0: the suite fails when
+  # they differ.
+  @hosting_pin "workflows-v1"
+  @hosting_collector "http://cms-otel-collector:4318"
+  @hosting_environments ~w(dev uat prod)
 
   def prepare_project(%Project{app: app, base_path: base_path} = project) when not is_nil(app) do
     if in_umbrella?(base_path) do
@@ -273,44 +270,48 @@ defmodule Phx.New.Single do
   end
 
   @doc """
-  Emits the deploy boilerplate.
-
-  A generated project is deployable on its first push: CodeMySpec's provisioning
-  builds the image for the target server's architecture, one deploy config per
-  environment names its own host and APP_ENV, and `bin/deploy` enforces
-  migrate-before-swap.
-
-  The setup routine fills in the placeholder hosts and keys; it does not write
-  any of these files, which is what lets it assume they exist.
+  Emits CodeMySpec hosting's files: the image, Kamal's base config and one
+  destination per environment, the workflow callers, the release scripts and
+  module, and the health controller.
   """
   def gen_deploy(%Project{} = project) do
-    copy_from(project, __MODULE__, :deploy)
+    app_module = project.binding[:app_module]
 
-    # One encrypted env file per environment. Committed as placeholders so the
-    # paths exist and `sops envs/<env>.enc.env` works immediately — the repo is
-    # safe to push from the first commit because there is no plaintext env file
-    # anywhere in it.
-    placeholder = render(:deploy_envs, "deploy/env_placeholder.enc.env.eex", project.binding)
+    assigns = [
+      app: project.app,
+      web: project.binding[:web_namespace],
+      repo: "#{app_module}.Repo",
+      release: "#{app_module}.Release",
+      collector: @hosting_collector,
+      pin: @hosting_pin,
+      elixir: Phx.New.Toolchain.elixir(),
+      otp: Phx.New.Toolchain.otp(),
+      image_date: Phx.New.Toolchain.image_date()
+    ]
 
-    for env <- ~w(prod uat) do
+    for {:eex, :project, files} <- template_files(:hosting),
+        {source, target} <- files,
+        env <- if(target =~ ":env", do: @hosting_environments, else: [nil]) do
+      target =
+        target
+        |> String.replace(":env", to_string(env))
+        |> String.replace(":lib_web_name", project.lib_web_name)
+        |> String.replace(":app", project.app)
+
       Mix.Generator.create_file(
-        Path.join([project.project_path, "envs", "#{env}.enc.env"]),
-        placeholder
+        Path.join(project.project_path, target),
+        render(:hosting, to_string(source), [env: env] ++ assigns)
       )
     end
 
-    # Executable: every one of these is run directly, and a non-executable
-    # bin/deploy is a confusing first failure on a fresh clone. `server` is
-    # the container's CMD, so a non-executable one fails at container start
-    # with a permission error rather than anywhere near the cause.
-    for script <- [
-          "bin/deploy",
-          "bin/backup",
-          "rel/overlays/bin/migrate",
-          "rel/overlays/bin/server"
-        ] do
-      path = Path.join(project.project_path, script)
-      if File.exists?(path), do: File.chmod!(path, 0o755)
+    # The Dockerfile copies envs/, where provisioning writes each
+    # environment's encrypted file.
+    Mix.Generator.create_file(Path.join(project.project_path, "envs/.gitkeep"), "")
+
+    # `server` is the container's CMD: a non-executable one fails at container
+    # start with a permission error.
+    for script <- ["rel/overlays/bin/migrate", "rel/overlays/bin/server"] do
+      File.chmod!(Path.join(project.project_path, script), 0o755)
     end
 
     project

@@ -164,131 +164,139 @@ defmodule Mix.Tasks.Cms.NewTest do
     end)
   end
 
-  test "a generated project carries the deploy boilerplate and a health check that needs no database" do
-    in_tmp("cms new deploy", fn ->
+  # One source of truth for the hosting shape: client_utils' installer. The
+  # generator's templates are copies of its templates (an archive cannot call
+  # it while generating), so a generated app must equal what
+  # `mix client_utils.hosting.install --environments dev,uat,prod` writes.
+  @hosting_templates Path.expand("../templates/hosting", __DIR__)
+
+  test "the hosting templates are client_utils' own, file for file" do
+    theirs = Application.app_dir(:client_utils, "priv/templates/hosting")
+
+    files = fn root ->
+      root |> Path.join("**") |> Path.wildcard() |> Enum.filter(&File.regular?/1)
+    end
+
+    relative = fn root ->
+      root |> files.() |> Enum.map(&Path.relative_to(&1, root)) |> Enum.sort()
+    end
+
+    assert relative.(@hosting_templates) == relative.(theirs)
+
+    for file <- relative.(theirs) do
+      assert File.read!(Path.join(@hosting_templates, file)) ==
+               File.read!(Path.join(theirs, file)),
+             "templates/hosting/#{file} differs from client_utils': copy priv/templates/hosting over it"
+    end
+  end
+
+  test "a generated project carries hosting's files as client_utils' installer writes them" do
+    alias ClientUtils.Hosting
+    alias Phx.New.Toolchain
+
+    # The Dockerfile builds on the pair .tool-versions names. Bump both.
+    assert Hosting.toolchain() ==
+             [
+               elixir: Toolchain.elixir(),
+               otp: Toolchain.otp(),
+               image_date: Toolchain.image_date()
+             ],
+           "Phx.New.Toolchain and ClientUtils.Hosting.toolchain/0 name different toolchains"
+
+    in_tmp("cms new hosting", fn ->
       Mix.Tasks.Cms.New.run(["cms_blog", "--no-install"])
 
-      # Story 970: the setup routine fills in values and runs commands, so it
-      # can assume these exist rather than generating them.
-      for path <- ~w(Dockerfile config/deploy.yml
-                     config/deploy.uat.yml .sops.yaml rel/overlays/bin/migrate
-                     rel/overlays/bin/server bin/deploy bin/backup) do
-        assert File.exists?("cms_blog/#{path}"), "expected the generator to emit #{path}"
+      # The installer's own assigns for this app.
+      assigns = [
+        app: :cms_blog,
+        web: "CmsBlogWeb",
+        repo: "CmsBlog.Repo",
+        release: "CmsBlog.Release",
+        collector: Hosting.collector()
+      ]
+
+      callers =
+        for name <- Hosting.callers(),
+            do: {".github/workflows/#{name}.yml", Hosting.caller(name, Hosting.pin())}
+
+      destinations =
+        for env <- ~w(dev uat prod) do
+          {"config/deploy.#{env}.yml",
+           Hosting.render("kamal/deploy.env.yml", [env: env] ++ assigns)}
+        end
+
+      expected =
+        callers ++
+          destinations ++
+          [
+            {"Dockerfile", Hosting.render("docker/Dockerfile", Hosting.toolchain() ++ assigns)},
+            {"config/deploy.yml", Hosting.render("kamal/deploy.yml", assigns)},
+            {".kamal/secrets", Hosting.render("kamal/secrets", assigns)},
+            {".kamal/secrets-common", Hosting.render("kamal/secrets-common", assigns)},
+            {"rel/overlays/bin/server", Hosting.render("bin/server", assigns)},
+            {"rel/overlays/bin/migrate", Hosting.render("bin/migrate", assigns)},
+            {"lib/cms_blog/release.ex", Hosting.render("release.ex", assigns)},
+            {"lib/cms_blog_web/controllers/health_controller.ex",
+             Hosting.render("health_controller.ex", assigns)}
+          ]
+
+      for {path, content} <- expected do
+        assert File.read!("cms_blog/#{path}") == content,
+               "#{path} is not what client_utils' installer writes"
       end
 
-      # The builder makes the image on the burst box at deploy; no CI build.
-      refute File.exists?("cms_blog/.github/workflows/build.yml")
-
-      # The image is built for the server provisioning verified; each config
-      # takes that architecture rather than hard-coding one.
-      for config <- ~w(config/deploy.yml config/deploy.uat.yml) do
-        assert File.read!("cms_blog/#{config}") =~ ~s(arch: <%= ENV["CMS_TARGET_ARCH"])
+      for script <- Hosting.scripts() do
+        assert Bitwise.band(File.stat!("cms_blog/#{script}").mode, 0o111) == 0o111,
+               "#{script} is not executable, which fails at container start"
       end
 
-      # The container's CMD names bin/server. Every generated app carried
-      # `CMD ["/app/bin/server"]` and nothing that produced that file, so every
-      # image built from one started and immediately died with
-      # `stat /app/bin/server: no such file or directory`.
-      #
-      # PHX_SERVER is the other half: `mix release` builds a `start` that boots
-      # the application without the endpoint, so a container without this
-      # serves nothing while looking alive.
-      server = File.read!("cms_blog/rel/overlays/bin/server")
-      assert server =~ "PHX_SERVER=true"
-      assert server =~ "cms_blog start"
+      # What the installer edits in place, already as it leaves it: the route,
+      # the health path past force_ssl (compile time and runtime must agree),
+      # and the exporter config.
+      assert_file(
+        "cms_blog/lib/cms_blog_web/router.ex",
+        ~s|get "/health", HealthController, :index|
+      )
 
-      for script <- ~w(bin/deploy bin/backup rel/overlays/bin/migrate rel/overlays/bin/server) do
-        %{mode: mode} = File.stat!("cms_blog/#{script}")
+      assert_file("cms_blog/config/prod.exs", ~s|exclude: [paths: ["/health"]|)
 
-        assert Bitwise.band(mode, 0o100) != 0,
-               "#{script} is not executable, which fails at container start rather than near the cause"
-      end
-
-      # kamal composes `image:` under `registry.server`, so the repository name
-      # must not carry the host. Exporting the whole path produced
-      # `10.0.0.3:5000/10.0.0.3:5000/app:sha` and the pull failed on a name no
-      # registry has.
-      deploy = File.read!("cms_blog/bin/deploy")
-      assert deploy =~ ~s(CMS_IMAGE_REPO="${CMS_IMAGE_PATH#*/}")
-      assert deploy =~ ~s(CMS_REGISTRY_SERVER="${CMS_IMAGE_PATH%%/*}")
-
-      # 98156e74: object storage that accepts a PUT is not always ready to
-      # serve it back the instant it answers, and restore-proof runs a GET
-      # right after the PUT that created the object, every time. Observed
-      # live: a 404 immediately after a clean upload, gone on a plain re-run
-      # seconds later with no code change. Only the GET retries — a PUT
-      # that fails is a write that did not happen, and retrying that risks
-      # a second attempt racing a first that actually landed.
-      backup = File.read!("cms_blog/bin/backup")
-      assert backup =~ "s3_get_with_retry"
-
-      [_, s3_body] = String.split(backup, "s3() {\n", parts: 2)
-      [s3_body, _] = String.split(s3_body, "\n}\n", parts: 2)
-      [put_clause, get_clause] = String.split(s3_body, "else", parts: 2)
-
-      refute put_clause =~ "retry", "the PUT path should not retry a write that may have landed"
-      assert get_clause =~ "s3_get_with_retry"
-
-      # PHX_HOST travels into every URL Phoenix builds. It was the literal
-      # placeholder while `proxy.host` beside it read the real value.
-      uat = File.read!("cms_blog/config/deploy.uat.yml")
-      assert uat =~ ~s(PHX_HOST: <%= ENV["CMS_DEPLOY_HOST"])
-      refute uat =~ "PHX_HOST: <UAT_HOST>"
-
-      # A real box is on 22, so this renders to nothing there. It exists so a
-      # deploy can be aimed at a local container fleet over a published
-      # loopback port — the fleet is only worth having if it drives this same
-      # config, and the moment it needs a config of its own it stops answering
-      # the question it was built to answer.
-      prod = File.read!("cms_blog/config/deploy.yml")
-
-      for config <- [uat, prod] do
-        assert config =~ ~s(<% if ENV["CMS_SSH_PORT"] %>)
-        assert config =~ ~s(port: <%= ENV["CMS_SSH_PORT"] %>)
-      end
-
-      # mix.exs declares `elixir: "~> 1.20"`, so without a pin beside it the app
-      # refuses to run anywhere the default is older — naming neither the fix
-      # nor the version to install. `mix deps.get` succeeds first, so the tree
-      # looks healthy right up until the first task that matters.
-      # The pin is the generator's target toolchain, not whatever the
-      # generating machine runs, and the Dockerfile builds on the same pair.
-      assert File.read!("cms_blog/.tool-versions") ==
-               "erlang #{Phx.New.Toolchain.otp()}\nelixir #{Phx.New.Toolchain.elixir()}-otp-#{Phx.New.Toolchain.otp_major()}\n"
-
-      dockerfile = File.read!("cms_blog/Dockerfile")
-      assert dockerfile =~ "ARG ELIXIR_VERSION=#{Phx.New.Toolchain.elixir()}\n"
-      assert dockerfile =~ "ARG OTP_VERSION=#{Phx.New.Toolchain.otp()}\n"
-      assert dockerfile =~ "ARG DEBIAN_VERSION=bookworm-#{Phx.New.Toolchain.image_date()}-slim\n"
-
-      # One encrypted env per environment, because story 967 keys them per
-      # environment too.
-      assert File.exists?("cms_blog/envs/prod.enc.env")
-      assert File.exists?("cms_blog/envs/uat.enc.env")
-
-      # The health check answers above the router. A route alone is not
-      # enough: in dev `Phoenix.Ecto.CheckRepoStatus` sits between the
-      # endpoint and the router and answers 503 when the database is absent,
-      # so the probe got a 503 exactly when it most wanted an answer — and the
-      # deploy proxy reads that as an unhealthy container.
-      assert_file("cms_blog/lib/cms_blog_web/endpoint.ex", fn file ->
-        assert file =~ "plug :health_check"
-        assert file =~ ~s|request_path: "/health"|
-
-        assert String.contains?(
-                 String.split(file, "plug :health_check") |> hd(),
-                 "Plug.Static"
-               ),
-               "expected the health plug above the database-aware plugs"
-      end)
-
-      # And the proxy probes over plain HTTP, so force_ssl must not redirect it.
-      # Keyword form (`paths:`/`hosts:`), not a flat string list — 2be1a6c: a
-      # flat list is not a shape Plug.SSL reads, so it excludes nothing and
-      # the probe gets redirected instead.
       assert_file("cms_blog/config/runtime.exs", fn file ->
         assert file =~ ~s|exclude: [paths: ["/health"]|
+
+        assert file =~ """
+                 config :opentelemetry, traces_exporter: :otlp
+
+                 config :opentelemetry_exporter,
+                   otlp_protocol: :http_protobuf,
+                   otlp_endpoint: System.get_env("OTEL_EXPORTER_OTLP_ENDPOINT", #{inspect(Hosting.collector())})
+               """
       end)
+
+      # The deploy workflow reads the version /health answers, so nothing may
+      # answer the path before the controller does.
+      assert_file("cms_blog/lib/cms_blog_web/endpoint.ex", fn file ->
+        refute file =~ "/health"
+      end)
+
+      # The base config names no network: Kamal's merge cannot take one away,
+      # and the dev box needs none.
+      refute File.read!("cms_blog/config/deploy.yml") =~ ~r/^\s*(options|network):/m
+
+      # The self-run deploy path this replaces. No env placeholder either:
+      # provisioning takes an existing envs/<env>.enc.env for a provisioned
+      # environment and decrypts it.
+      for path <- ~w(bin .sops.yaml envs/prod.enc.env envs/uat.enc.env) do
+        refute File.exists?("cms_blog/#{path}"), "the generator still emits #{path}"
+      end
+
+      # The Dockerfile copies envs/, so it has to be there.
+      assert File.ls!("cms_blog/envs") == [".gitkeep"]
+
+      # mix.exs declares `elixir: "~> 1.20"`, so without a pin beside it the app
+      # refuses to run anywhere the default is older. The pin is the
+      # generator's target toolchain, not whatever the generating machine runs.
+      assert File.read!("cms_blog/.tool-versions") ==
+               "erlang #{Toolchain.otp()}\nelixir #{Toolchain.elixir()}-otp-#{Toolchain.otp_major()}\n"
     end)
   end
 
@@ -371,13 +379,10 @@ defmodule Mix.Tasks.Cms.NewTest do
           System.cmd("sh", ["-c", "lsof -ti tcp:#{port} | xargs kill -9 2>/dev/null || true"])
         end)
 
-        # The health path specifically, because it is the one that must answer
-        # without a session, without auth and without a database — and there
-        # is no database here.
-        body = await_health(port, 60)
-
-        assert body == "ok",
-               "expected the generated project to serve /health with no database, got: #{inspect(body)}"
+        # No database is created here, so /health answers 503: from the
+        # controller in a release, from Phoenix.Ecto.CheckRepoStatus in dev.
+        # Answering at all is the claim.
+        assert await_health(port, 60) in ~w(200 503)
       end)
     end)
   end
@@ -385,8 +390,12 @@ defmodule Mix.Tasks.Cms.NewTest do
   defp await_health(_port, 0), do: :never_answered
 
   defp await_health(port, attempts) do
-    case System.cmd("curl", ["-s", "http://127.0.0.1:#{port}/health"], stderr_to_stdout: true) do
-      {body, 0} when body != "" -> String.trim(body)
+    case System.cmd(
+           "curl",
+           ["-s", "-o", "/dev/null", "-w", "%{http_code}", "http://127.0.0.1:#{port}/health"],
+           stderr_to_stdout: true
+         ) do
+      {status, 0} -> status
       _ -> Process.sleep(1_000) && await_health(port, attempts - 1)
     end
   end
