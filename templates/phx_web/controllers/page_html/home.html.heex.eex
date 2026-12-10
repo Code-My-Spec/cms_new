@@ -35,7 +35,7 @@
   </p>
   <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
     <a
-      href="https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=CodeMySpec&connectorUrl=https%3A%2F%2Fcodemyspec.com%2Fmcp%2Fharness"
+      href="https://claude.ai/directory/codemyspec"
       target="_blank"
       rel="noopener"
       class="inline-flex items-center justify-center rounded-field bg-primary px-6 py-3 text-lg font-semibold text-primary-content shadow-sm hover:brightness-110"
@@ -203,7 +203,7 @@
     </ol>
     <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-base-300 pt-6">
       <a
-        href="https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=CodeMySpec&connectorUrl=https%3A%2F%2Fcodemyspec.com%2Fmcp%2Fharness"
+        href="https://claude.ai/directory/codemyspec"
         target="_blank"
         rel="noopener"
         class="inline-flex items-center justify-center rounded-field bg-primary px-5 py-2.5 font-semibold text-primary-content shadow-sm hover:brightness-110"
