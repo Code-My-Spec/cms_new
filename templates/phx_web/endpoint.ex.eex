@@ -56,7 +56,11 @@ defmodule <%= @endpoint_module %> do
     param_key: "request_logger",
     cookie_key: "request_logger"<% end %>
 
-  plug Plug.RequestId
+<%= if @ecto do %>  if Application.compile_env(:<%= @web_app_name %>, :sql_sandbox) do
+    plug Phoenix.Ecto.SQL.Sandbox
+  end
+
+<% end %>  plug Plug.RequestId
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
   plug Plug.Parsers,

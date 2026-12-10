@@ -1,12 +1,14 @@
 import Config
 
-# We don't run a server during test. If one is required,
-# you can enable the server option below.
+# The server listens during test where there are pages: a journey is walked in a real browser.
 config :<%= @app_name %>, <%= @endpoint_module %>,
   # Each run of the suite is handed a port of its own, so two do not collide.
   http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PHX_TEST_PORT") || "4002")],
   secret_key_base: "<%= @secret_key_base_test %>",
-  server: false<%= if @mailer do %>
+  server: <%= if @html, do: "true", else: "false" %><%= if @html and @ecto do %>
+
+# The browser's requests share the test's database transaction.
+config :<%= @app_name %>, :sql_sandbox, true<% end %><%= if @mailer do %>
 
 # In test we don't send emails
 config :<%= @app_name %>, <%= @app_module %>.Mailer,

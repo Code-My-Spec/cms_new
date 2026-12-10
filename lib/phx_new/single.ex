@@ -259,6 +259,17 @@ defmodule Phx.New.Single do
     mix_exs = Path.join(project.project_path, "mix.exs")
     File.write!(mix_exs, [Code.format_string!(File.read!(mix_exs)), "\n"])
 
+    # Journeys are walked in a browser Playwright drives, from the project's own assets folder.
+    if project.binding[:html] do
+      assets = Path.join(project.project_path, "assets")
+      File.mkdir_p!(assets)
+
+      File.write!(
+        Path.join(assets, "package.json"),
+        ~s|{\n  "private": true,\n  "devDependencies": {\n    "playwright": "^1.50.0"\n  }\n}\n|
+      )
+    end
+
     generate_agents_md(project)
 
     if Project.ecto?(project), do: gen_ecto(project)
@@ -284,6 +295,8 @@ defmodule Phx.New.Single do
   """
   def gen_cms(%Project{} = project) do
     copy_from(project, __MODULE__, :cms)
+    credo = Path.join(project.project_path, ".credo.exs")
+    if File.exists?(credo), do: File.write!(credo, [Code.format_string!(File.read!(credo)), "\n"])
     if project.binding[:html], do: copy_from(project, __MODULE__, :cms_journey)
 
     app = project.binding[:app_name]
