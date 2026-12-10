@@ -255,6 +255,9 @@ defmodule Phx.New.Single do
 
   def generate(%Project{} = project) do
     copy_from(project, __MODULE__, :new)
+    # The aliases' width depends on the app's name: left as templated, a fresh project failed its own format check.
+    mix_exs = Path.join(project.project_path, "mix.exs")
+    File.write!(mix_exs, [Code.format_string!(File.read!(mix_exs)), "\n"])
 
     generate_agents_md(project)
 

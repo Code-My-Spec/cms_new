@@ -157,13 +157,29 @@ defmodule Phx.New.Generator do
               @rules_files["liveview.md"],
               "\n<!-- phoenix:liveview-end -->"
             ],
-          "<!-- usage-rules-end -->"
+          "<!-- usage-rules-end -->",
+          project.binding[:html] && journey_rules(project)
         ]
         |> Enum.reject(fn part -> part == nil or part == false end)
         |> Enum.intersperse("\n\n")
 
       File.write!(Path.join(project.project_path, "AGENTS.md"), content)
     end
+  end
+
+  # Seen in a drill: journey tests written over a plain conn pass, and the demo
+  # that is meant to show the journey to its owner records nothing.
+  defp journey_rules(project) do
+    """
+    ## Journey tests
+
+    A journey (`.code_my_spec/journeys/<slug>.yml`) is tested as a person walks it, in a real browser:
+
+    - One file a journey, `test/journeys/<slug>_test.exs`, with `use PhoenixTest.Playwright.Case, async: false` and `@moduletag journey: "<slug>"`. Never test a journey over a plain `conn`: nothing is seen, so nothing is recorded.
+    - One test a stage, named `"<slug>: stage N - <the stage's name>"`. Wrap what the stage does in `#{project.binding[:test_namespace]}.JourneyTestStage.stage(session, "<the stage's name>", fn session -> ... end)`: a failure then names its stage, and a demo shows the stage's caption.
+    - `just demo <dir>` runs the suite with video on and leaves each browser test's recording in `<dir>`. A journey is approved on that recording, so a journey with no browser test has no demo and is sent back.
+    - Playwright's browsers are installed once a machine: `npx playwright install chromium` in `assets/`.
+    """
   end
 
   def config_inject(path, file, to_inject) do
