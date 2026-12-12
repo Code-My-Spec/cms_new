@@ -27,9 +27,9 @@ defmodule <%= @web_namespace %>.VerifyController do
   the deploy key into a way to take the site down, and that key lives in every
   environment's encrypted env.
 
-  Separate from `/health` for the reason that endpoint's own moduledoc gives:
-  the proxy gates the traffic swap on it, so it stays shallow. Anything that
-  reaches a dependency belongs here instead, behind the deploy key.
+  Separate from `/health`: the proxy gates the traffic swap on it, so it asks
+  the database and nothing else. Anything that reaches another dependency
+  belongs here instead, behind the deploy key.
   """
 
   use <%= @web_namespace %>, :controller

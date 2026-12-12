@@ -22,23 +22,24 @@ defmodule <%= @web_namespace %>.Router do
     plug :accepts, ["json"]
   end
 
-  # Health check for the deploy proxy. Deliberately outside every pipeline:
-  # the proxy probes the app port directly over plain HTTP, with no session,
-  # no X-Forwarded-Proto header and no expectation of a database. A health
-  # route inside :browser would carry session and CSRF plugs and could fail
-  # the probe for reasons unrelated to whether the app is up.
+  # Health check for the deploy proxy and CodeMySpec's deploy workflow, which
+  # reads the version it answers. Deliberately outside every pipeline: the
+  # proxy probes the app port directly over plain HTTP, with no session and
+  # no X-Forwarded-Proto header. A health route inside :browser would carry
+  # session and CSRF plugs and could fail the probe for reasons unrelated to
+  # whether the app is up.
   #
   # `config/runtime.exs` excludes this path from force_ssl for the same
   # reason: otherwise the probe is redirected and the traffic swap never
   # completes.
   scope "/", <%= @web_namespace %> do
-    get "/health", HealthController, :show
+    get "/health", HealthController, :index
   end
 
   # Ask an integration to prove itself, on demand.
   #
-  # Separate from `/health` deliberately, and for that route's own stated
-  # reason: the proxy gates the traffic swap on it, so it stays shallow. These
+  # Separate from `/health` deliberately: the proxy gates the traffic swap on
+  # it, so it asks the database and nothing else. These
   # actions reach a dependency for real — the widget's socket, its credential,
   # its origin — which is exactly what must not decide whether traffic moves.
   #

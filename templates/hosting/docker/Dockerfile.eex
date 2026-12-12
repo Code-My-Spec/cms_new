@@ -1,3 +1,5 @@
+# Written once by client_utils and yours to change: the upgrader leaves it.
+#
 # Build stage.
 #
 # ARG-driven versions so the image can be rebuilt reproducibly and so the
@@ -5,10 +7,10 @@
 # (Hetzner's cax line is ARM64, the cx/cpx lines are amd64). An image built
 # for the wrong architecture fails at container start, after a deploy that
 # otherwise looked healthy.
-# The same pair as the app's .tool-versions (Phx.New.Toolchain).
-ARG ELIXIR_VERSION=<%= Phx.New.Toolchain.elixir() %>
-ARG OTP_VERSION=<%= Phx.New.Toolchain.otp() %>
-ARG DEBIAN_VERSION=bookworm-<%= Phx.New.Toolchain.image_date() %>-slim
+# The same pair as the app's .tool-versions (ClientUtils.Hosting).
+ARG ELIXIR_VERSION=<%= @elixir %>
+ARG OTP_VERSION=<%= @otp %>
+ARG DEBIAN_VERSION=bookworm-<%= @image_date %>-slim
 
 ARG BUILDER_IMAGE="hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-debian-${DEBIAN_VERSION}"
 ARG RUNNER_IMAGE="debian:${DEBIAN_VERSION}"
@@ -110,7 +112,7 @@ COPY --from=builder /usr/local/bin/sops /usr/local/bin/sops
 # directory is created unconditionally so a release built without any
 # encrypted files still starts far enough to report a missing *secret* rather
 # than dying on a missing directory.
-COPY --from=builder --chown=nobody:root /app/_build/${MIX_ENV}/rel/<%= @app_name %> ./
+COPY --from=builder --chown=nobody:root /app/_build/${MIX_ENV}/rel/<%= @app %> ./
 RUN mkdir -p /app/envs && chown -R nobody:root /app/envs
 
 USER nobody
