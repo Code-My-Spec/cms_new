@@ -193,6 +193,16 @@ defmodule Mix.Tasks.Cms.NewTest do
       assert File.read!("cms_blog/test/support/journey_test_stage.ex") =~ "def stage("
       assert File.read!("cms_blog/justfile") =~ "demo dir:"
 
+      # What drills taught: a journey test waits for the page, a form is disabled until it will keep what is
+      # typed, a notice does not cover the menu, and a select's label sits beside it where a test finds it.
+      agents = File.read!("cms_blog/AGENTS.md")
+      assert agents =~ "waits for the page, never reads it once"
+      assert agents =~ "fieldset disabled"
+      assert agents =~ "## Words on the page"
+      components = File.read!("cms_blog/lib/cms_blog_web/components/core_components.ex")
+      refute components =~ "toast-top"
+      assert components =~ ~s(<label :if={@label} for={@id} class="label mb-1">)
+
       # The builder makes the image on the burst box at deploy; no CI build.
       refute File.exists?("cms_blog/.github/workflows/build.yml")
 

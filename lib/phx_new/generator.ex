@@ -179,6 +179,17 @@ defmodule Phx.New.Generator do
     - One test a stage, named `"<slug>: stage N - <the stage's name>"`. Wrap what the stage does in `#{project.binding[:test_namespace]}.JourneyTestStage.stage(session, "<the stage's name>", fn session -> ... end)`: a failure then names its stage, and a demo shows the stage's caption.
     - `just demo <dir>` runs the suite with video on and leaves each browser test's recording in `<dir>`. A journey is approved on that recording, so a journey with no browser test has no demo and is sent back.
     - Playwright's browsers are installed once a machine: `npx playwright install chromium` in `assets/`.
+    - With the browser driver, a link is clicked as `click_link(session, "Contacts")`; to match its text exactly, name no selector: `PhoenixTest.Playwright.click_link(session, nil, "Contacts", exact: true)`. `click_link(session, "Contacts", exact: true)` raises. The same holds for `click_button`: `click_button(session, "Mark done")` works, and `click_button(session, "Mark done", exact: false)` raises. `select/3` takes the option's text and the field's label (`select(session, "Lead", from: "Stage")`) and no `exact_option:`.
+    - A journey test waits for the page, never reads it once. Check what a person sees only with `assert_has` and `refute_has` (for any text on the page: `assert_has(session, "body", text: "Rye Bakery")`): they keep looking until it is there, or fail after a few seconds. Never read the page's text yourself (`evaluate`, `innerText`) and never write your own helper that does: a page that has not caught up yet fails it, and the builder may not change your test.
+    - After any click that changes the page or saves a form, `assert_has` something only the new state shows (its heading, the saved row) before the next fill or click. Never click the link to the page you are already on.
+    - A field is found by its label's exact words (`fill_in(session, "Name", with: ...)`, `select(session, "Lead", from: "Stage")`), and a button by its own words. Where a page has several of the same button, scope to the row with `within/3`.
+    - A live page takes a moment to connect, and a form filled before it has is lost. Put a form's fields and button inside `<fieldset disabled={!connected?(@socket)} class="contents">`, so a person, or a test, can only fill it once it will be kept. After a click that changes the page, assert something of the new page before acting on it.
+
+    ## Words on the page
+
+    - A button or link names what it acts on: "Add contact", "Save deal", "Delete note", never a bare "Add", "Save" or "Delete". Someone using a screen reader, and a test, tell two buttons apart by their names.
+    - An empty list says so in words, for example "No contacts yet".
+    - The address of something that is not there (deleted, or never made) shows a page that says so in words, such as "Contact not found", never the framework's error page.
     """
   end
 
