@@ -175,6 +175,10 @@ restart:
 # run, every test, no selection. Red refuses the push.
 ci:
     mix deps.get
+    # Journey tests walk the pages in a browser: Playwright comes with the assets, and the pages need them built.
+    if [ -f assets/package.json ]; then npm install --prefix assets --no-audit --no-fund && npm exec --prefix assets -- playwright install chromium; fi
+    env MIX_ENV=test mix assets.setup
+    env MIX_ENV=test mix assets.build
     mix format --check-formatted
     env MIX_ENV=test mix compile --warnings-as-errors
     env MIX_ENV=test mix test

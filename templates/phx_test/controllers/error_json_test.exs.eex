@@ -2,7 +2,8 @@ defmodule <%= @web_namespace %>.ErrorJSONTest do
   use <%= @test_namespace %>.ConnCase, async: true
 
   test "renders 404" do
-    assert <%= @web_namespace %>.ErrorJSON.render("404.json", %{}) == %{errors: %{detail: "Not Found"}}
+    json = <%= @web_namespace %>.ErrorJSON.render("404.json", %{})
+    assert json == %{errors: %{detail: "Not Found"}}
   end
 
   test "renders 500" do
