@@ -32,6 +32,10 @@ config :phoenix_test, otp_app: :<%= @app_name %>, endpoint: <%= @endpoint_module
 
 config :phoenix_test,
   playwright: [
+    # A browser just downloaded can take longer than the 4s default to start the first
+    # time. The library only hands this to its pool when the pool is named here.
+    browser_launch_timeout: 15_000,
+    browser_pools: [[id: :default_pool]],
     browser_context_opts:
       if(dir = System.get_env("CMS_JOURNEY_VIDEO_DIR"), do: [record_video: %{dir: dir}], else: [])
   ]<% end %>
