@@ -319,7 +319,8 @@ defmodule Phx.New.Single do
       elixir: Phx.New.Toolchain.elixir(),
       otp: Phx.New.Toolchain.otp(),
       image_date: Phx.New.Toolchain.image_date(),
-      # A generated app has no assets/package.json, so its image needs no npm.
+      # A generated app's assets/package.json names only Playwright, for its
+      # journey tests: the bundle imports nothing from npm, so the image needs none.
       npm: false
     ]
 
