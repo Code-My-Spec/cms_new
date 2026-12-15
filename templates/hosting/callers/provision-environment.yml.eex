@@ -16,6 +16,16 @@ on:
         required: false
         type: string
         default: ""
+      host:
+        description: The hostname to serve on, on your own server and domain (empty on a CodeMySpec server)
+        required: false
+        type: string
+        default: ""
+      revoke:
+        description: A public key CodeMySpec once put on your server, taken off once the deploy key opens it (empty for none)
+        required: false
+        type: string
+        default: ""
 permissions:
   # the provision job pushes a new environment's env file
   contents: write
@@ -23,8 +33,10 @@ permissions:
   packages: read
 jobs:
   provision:
-    uses: Code-My-Spec/code_my_spec/.github/workflows/provision-environment.yml@<%= @pin %>
+    uses: Code-My-Spec/hosted-workflows/.github/workflows/provision-environment.yml@<%= @pin %>
     with:
       environment: ${{ inputs.environment }}
       box: ${{ inputs.box }}
+      host: ${{ inputs.host }}
+      revoke: ${{ inputs.revoke }}
     secrets: inherit

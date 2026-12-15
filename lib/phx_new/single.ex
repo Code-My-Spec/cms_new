@@ -318,7 +318,9 @@ defmodule Phx.New.Single do
       pin: @hosting_pin,
       elixir: Phx.New.Toolchain.elixir(),
       otp: Phx.New.Toolchain.otp(),
-      image_date: Phx.New.Toolchain.image_date()
+      image_date: Phx.New.Toolchain.image_date(),
+      # A generated app has no assets/package.json, so its image needs no npm.
+      npm: false
     ]
 
     for {:eex, :project, files} <- template_files(:hosting),
