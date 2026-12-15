@@ -114,7 +114,8 @@ defmodule Phx.New.MixProject do
       # what ClientUtils.Hosting renders. No igniter beside it: igniter names
       # phx_new as an optional application, which puts an installed phx_new
       # archive back on the code path, over this tree's own Phx.New modules.
-      {:client_utils, "~> 0.7.3", only: :test, runtime: false}
+      {:client_utils,
+       github: "Code-My-Spec/client_utils", tag: "v0.7.22", only: :test, runtime: false}
     ]
   end
 

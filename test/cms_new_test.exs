@@ -229,7 +229,7 @@ defmodule Mix.Tasks.Cms.NewTest do
         callers ++
           destinations ++
           [
-            {"Dockerfile", Hosting.render("docker/Dockerfile", Hosting.toolchain() ++ assigns)},
+            {"Dockerfile", Hosting.render("docker/Dockerfile", Hosting.toolchain() ++ [npm: false] ++ assigns)},
             {"config/deploy.yml", Hosting.render("kamal/deploy.yml", assigns)},
             {".kamal/secrets", Hosting.render("kamal/secrets", assigns)},
             {".kamal/secrets-common", Hosting.render("kamal/secrets-common", assigns)},
