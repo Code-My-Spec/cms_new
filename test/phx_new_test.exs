@@ -156,9 +156,9 @@ defmodule Mix.Tasks.Phx.NewTest do
         assert file =~ "[positional-arguments]\nspex *args:"
 
         # The loop's two doors: every suite, into a directory that may hold a space.
-        assert file =~ ~r/^run dir:\n    mix deps\.get\n(    env MIX_ENV=test mix client_utils\.sarif "\{\{dir\}\}\/\w+\.sarif" -- mix (test|spex)\n){2}/m
-        assert file =~ ~r/^certify dir:\n.*deps\.get\n.*format --check-formatted\n.*compile --warnings-as-errors\n.*mix test\n.*mix spex$/m
-        assert file =~ ~r/^ci:\n.*deps.get\n.*\n.*playwright install chromium.*\n.*assets.setup\n.*assets.build\n.*format --check-formatted\n.*compile --warnings-as-errors\n.*mix test\n.*mix spex$/m
+        assert file =~ ~r/^run dir:\n    mix deps\.get\n(    env MIX_ENV=test mix client_utils\.sarif "\{\{dir\}\}\/\w+\.sarif" -- mix (test|spex)\n|.*journeys\.sarif.*--seed 0.*\n){3}/m
+        assert file =~ ~r/^certify dir:\n.*deps\.get\n.*format --check-formatted\n.*compile --warnings-as-errors\n.*mix test\n.*journeys.*--seed 0.*\n.*mix spex$/m
+        assert file =~ ~r/^ci:\n.*deps.get\n.*assets.setup\n.*assets.build\n.*format --check-formatted\n.*compile --warnings-as-errors\n.*mix test\n.*just journeys; fi\n.*mix spex$/m
         assert file =~ ~r/^dev: restart$/m
 
         assert file =~ "mix loadpaths",
@@ -815,7 +815,7 @@ defmodule Mix.Tasks.Phx.NewTest do
 
       assert_file("custom_path/mix.exs", ":ecto_sqlite3")
       assert_file("custom_path/config/dev.exs", [~r/database: .*_dev.db/])
-      assert_file("custom_path/config/test.exs", [~r/database: .*_test.db/])
+      assert_file("custom_path/config/test.exs", [~r/database:\s+Path\.expand\(\s*"\.\.\/custom_path_test.*\.db"/])
       assert_file("custom_path/config/runtime.exs", [~r/database: database_path/])
       assert_file("custom_path/lib/custom_path/repo.ex", "Ecto.Adapters.SQLite3")
 

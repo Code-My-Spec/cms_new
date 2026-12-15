@@ -1,14 +1,11 @@
 import Config
 
-# The server listens during test where there are pages: a journey is walked in a real browser.
-config :<%= @app_name %>, <%= @endpoint_module %>,
+<%= if @html do %># CMS_E2E=1 walks the journeys in a real browser, which needs the server listening.
+<% end %>config :<%= @app_name %>, <%= @endpoint_module %>,
   # Each run of the suite is handed a port of its own, so two do not collide.
   http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PHX_TEST_PORT") || "4002")],
   secret_key_base: "<%= @secret_key_base_test %>",
-  server: <%= if @html, do: "true", else: "false" %><%= if @html and @ecto do %>
-
-# The browser's requests share the test's database transaction.
-config :<%= @app_name %>, :sql_sandbox, true<% end %><%= if @mailer do %>
+  server: <%= if @html, do: ~s|System.get_env("CMS_E2E") in ~w(1 true)|, else: "false" %><%= if @mailer do %>
 
 # In test we don't send emails
 config :<%= @app_name %>, <%= @app_module %>.Mailer,
@@ -27,7 +24,7 @@ config :phoenix, :plug_init_mode, :runtime<%= if @html do %>
 config :phoenix_live_view,
   enable_expensive_runtime_checks: true
 
-# Journey tests. `just demo` sets CMS_JOURNEY_VIDEO_DIR; with it, Playwright records video.
+# The journey walks drive the pages through PhoenixTest.
 config :phoenix_test, otp_app: :<%= @app_name %>, endpoint: <%= @endpoint_module %>
 
 config :phoenix_test,
@@ -35,9 +32,7 @@ config :phoenix_test,
     # A browser just downloaded can take longer than the 4s default to start the first
     # time. The library only hands this to its pool when the pool is named here.
     browser_launch_timeout: 15_000,
-    browser_pools: [[id: :default_pool]],
-    browser_context_opts:
-      if(dir = System.get_env("CMS_JOURNEY_VIDEO_DIR"), do: [record_video: %{dir: dir}], else: [])
+    browser_pools: [[id: :default_pool]]
   ]<% end %>
 
 # Sort query params output of verified routes for robust url comparisons

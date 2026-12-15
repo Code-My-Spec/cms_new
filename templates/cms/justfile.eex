@@ -30,6 +30,7 @@ spex *args:
 run dir:
     mix deps.get
     env MIX_ENV=test mix client_utils.sarif "{{dir}}/exunit.sarif" -- mix test
+    if ls test/journeys/*_test.exs >/dev/null 2>&1; then env MIX_ENV=test mix client_utils.sarif "{{dir}}/journeys.sarif" -- mix test --seed 0 --include journey test/journeys/*_test.exs; fi
     env MIX_ENV=test mix client_utils.sarif "{{dir}}/spex.sarif" -- mix spex
 
 certify dir:
@@ -37,16 +38,24 @@ certify dir:
     env MIX_ENV=test mix client_utils.sarif "{{dir}}/format.sarif" -- mix format --check-formatted
     env MIX_ENV=test mix client_utils.sarif "{{dir}}/compiler.sarif" -- mix compile --warnings-as-errors
     env MIX_ENV=test mix client_utils.sarif "{{dir}}/exunit.sarif" -- mix test
+    if ls test/journeys/*_test.exs >/dev/null 2>&1; then env MIX_ENV=test mix client_utils.sarif "{{dir}}/journeys.sarif" -- mix test --seed 0 --include journey test/journeys/*_test.exs; fi
     env MIX_ENV=test mix client_utils.sarif "{{dir}}/spex.sarif" -- mix spex
 
-# The CodeMySpec loop calls this before the owner decides on a journey: the suite
-# runs with video on, so every test that drives a browser (a Playwright journey)
-# leaves its recording in the directory. A journey is approved on that recording:
-# with none, the loop sends the work back. `copy-setup` installs the browser.
+# The journey walks without a browser: fast. `--seed 0` keeps a walk's stages in order.
+[positional-arguments]
+journeys *args:
+    env MIX_ENV=test mix test --seed 0 --include journey test/journeys "$@"
+
+# The CodeMySpec loop calls this before the owner decides on a journey: the walks
+# run in a real browser, on a database of their own made afresh, and each stage's
+# screenshot is left in the directory, with one page a journey that shows them in
+# order. A journey is approved on those pictures: with none, the loop sends the
+# work back. `copy-setup` installs the browser.
 demo dir:
     mix deps.get
     env MIX_ENV=test mix assets.build
-    env MIX_ENV=test CMS_JOURNEY_VIDEO_DIR="{{dir}}" mix client_utils.sarif "{{dir}}/demo.sarif" -- mix test test/journeys
+<%= if @ecto do %>    env MIX_ENV=test CMS_E2E=1 mix ecto.drop --quiet
+<% end %>    env MIX_ENV=test CMS_E2E=1 CMS_JOURNEY_SLIDES_DIR="{{dir}}" mix client_utils.sarif "{{dir}}/demo.sarif" -- mix test --seed 0 --include journey test/journeys
 
 # A new working copy is made ready to test and to walk before anyone works in it.
 copy-setup:
@@ -175,13 +184,12 @@ restart:
 # run, every test, no selection. Red refuses the push.
 ci:
     mix deps.get
-    # Journey tests walk the pages in a browser: Playwright comes with the assets, and the pages need them built.
-    if [ -f assets/package.json ]; then npm install --prefix assets --no-audit --no-fund && npm exec --prefix assets -- playwright install chromium; fi
     env MIX_ENV=test mix assets.setup
     env MIX_ENV=test mix assets.build
     mix format --check-formatted
     env MIX_ENV=test mix compile --warnings-as-errors
     env MIX_ENV=test mix test
+    if ls test/journeys/*_test.exs >/dev/null 2>&1; then just journeys; fi
     env MIX_ENV=test mix spex
 
 # The box runs this after an accepted push to dev.

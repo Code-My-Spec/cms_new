@@ -248,18 +248,23 @@ defmodule Mix.Tasks.Cms.NewTest do
       # Provisioning is hosting's workflow now: no scripts of the app's own.
       refute File.exists?("cms_blog/provision")
 
-      # Journey tests: the deps, a port of its own per run, the stage helper, and the demo recipe.
+      # Journey tests: the deps, a port of its own per run, the one case they use, and the demo recipe.
       assert File.read!("cms_blog/mix.exs") =~ "{:phoenix_test_playwright,"
       assert File.read!("cms_blog/config/test.exs") =~ "PHX_TEST_PORT"
       assert File.read!("cms_blog/config/test.exs") =~ "endpoint: CmsBlogWeb.Endpoint"
       assert File.read!("cms_blog/test/test_helper.exs") =~ "CmsBlogWeb.Endpoint.url()"
-      assert File.read!("cms_blog/test/support/journey_test_stage.ex") =~ "def stage("
+      journey_case = File.read!("cms_blog/test/support/journeys/journey_case.ex")
+      assert journey_case =~ "use ClientUtils.JourneyCase"
+      assert journey_case =~ "&CmsBlogTest.DataCase.setup_sandbox/1"
+      assert File.exists?("cms_blog/test/support/journeys/journey_steps.ex")
+      assert File.exists?("cms_blog/test/support/journeys/journey_world.ex")
+      assert File.read!("cms_blog/config/test.exs") =~ ~s|partition <> "_e2e"|
       assert File.read!("cms_blog/justfile") =~ "demo dir:"
 
-      # What drills taught: a journey test waits for the page, a form is disabled until it will keep what is
-      # typed, a notice does not cover the menu, and a select's label sits beside it where a test finds it.
+      # What drills taught: a form is disabled until it will keep what is typed, a notice does not cover the menu, and a select's label sits beside it where a test finds it.
       agents = File.read!("cms_blog/AGENTS.md")
-      assert agents =~ "waits for the page, never reads it once"
+      assert agents =~ "use JourneyCase"
+      refute agents =~ "Playwright.Case"
       assert agents =~ "fieldset disabled"
       assert agents =~ "## Words on the page"
       components = File.read!("cms_blog/lib/cms_blog_web/components/core_components.ex")

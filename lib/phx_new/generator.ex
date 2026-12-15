@@ -167,23 +167,21 @@ defmodule Phx.New.Generator do
     end
   end
 
-  # Seen in a drill: journey tests written over a plain conn pass, and the demo
-  # that is meant to show the journey to its owner records nothing.
   defp journey_rules(project) do
     """
     ## Journey tests
 
-    A journey (`.code_my_spec/journeys/<slug>.yml`) is tested as a person walks it, in a real browser:
+    A journey (`.code_my_spec/journeys/<slug>.yml`) is walked from start to end as the people in it live it. There is one way to write a walk:
 
-    - One file a journey, `test/journeys/<slug>_test.exs`, with `use PhoenixTest.Playwright.Case, async: false` and `@moduletag journey: "<slug>"`. Never test a journey over a plain `conn`: nothing is seen, so nothing is recorded.
-    - One test a stage, named `"<slug>: stage N - <the stage's name>"`. Wrap what the stage does in `#{project.binding[:test_namespace]}.JourneyTestStage.stage(session, "<the stage's name>", fn session -> ... end)`: a failure then names its stage, and a demo shows the stage's caption.
-    - `just demo <dir>` runs the suite with video on and leaves each browser test's recording in `<dir>`. A journey is approved on that recording, so a journey with no browser test has no demo and is sent back.
-    - Playwright's browsers are installed once a machine: `npx playwright install chromium` in `assets/`.
-    - With the browser driver, a link is clicked as `click_link(session, "Contacts")`; to match its text exactly, name no selector: `PhoenixTest.Playwright.click_link(session, nil, "Contacts", exact: true)`. `click_link(session, "Contacts", exact: true)` raises. The same holds for `click_button`: `click_button(session, "Mark done")` works, and `click_button(session, "Mark done", exact: false)` raises. `select/3` takes the option's text and the field's label (`select(session, "Lead", from: "Stage")`) and no `exact_option:`.
-    - A journey test waits for the page, never reads it once. Check what a person sees only with `assert_has` and `refute_has` (for any text on the page: `assert_has(session, "body", text: "Rye Bakery")`): they keep looking until it is there, or fail after a few seconds. Never read the page's text yourself (`evaluate`, `innerText`) and never write your own helper that does: a page that has not caught up yet fails it, and the builder may not change your test.
-    - After any click that changes the page or saves a form, `assert_has` something only the new state shows (its heading, the saved row) before the next fill or click. Never click the link to the page you are already on.
-    - A field is found by its label's exact words (`fill_in(session, "Name", with: ...)`, `select(session, "Lead", from: "Stage")`), and a button by its own words. Where a page has several of the same button, scope to the row with `within/3`.
-    - A live page takes a moment to connect, and a form filled before it has is lost. Put a form's fields and button inside `<fieldset disabled={!connected?(@socket)} class="contents">`, so a person, or a test, can only fill it once it will be kept. After a click that changes the page, assert something of the new page before acting on it.
+    - One file a journey, `test/journeys/<slug>_test.exs`, module `#{project.binding[:web_namespace]}.Journeys.<Name>Test`, with `use JourneyCase` and `@moduletag journey: "<slug>"`.
+    - One test a stage, in the YAML's order, with `@tag stage: "<the stage's id>"`. It starts from `ctx.conn`, where the stage before it ended, and ends with `keep(ctx)`, or `keep(ctx, %{name: value})` to hand something on.
+    - The pages are driven by steps, never by the walk itself: `JourneySteps.<Page>` in `test/support/journeys/journey_steps/`, each a `session -> session` function. Who exists before the walk starts comes from `JourneyWorld`, called in `setup_all`.
+    - Open a page with `ClientUtils.JourneyStage.visit(session, path)`, which waits until the page is live.
+    - `just journeys` runs the walks without a browser, in seconds. A plain `mix test` leaves them out, because their stages must run in order. `just demo <dir>` runs the same walks in a real browser and leaves a screenshot of each stage in `<dir>`. A journey is approved on those pictures, so a step that works only without the browser is not done.
+    - Steps use PhoenixTest's own calls, so they run both ways. A link or button is clicked by its words: `click_link(session, "Contacts")`, `click_button(session, "Mark done")`, with no `exact:`, which raises in the browser. A field is found by its label's exact words: `fill_in(session, "Name", with: ...)`, `select(session, "Lead", from: "Stage")`.
+    - Where a page has several of the same button, scope to the row by what it says: `within(session, ~s|li:lexbor-contains("Rye Bakery")|, &click_button(&1, "Archive"))`.
+    - Check what a person sees only with `assert_has` and `refute_has`: in the browser they keep looking until it is there. After any click that changes the page or saves a form, `assert_has` something only the new state shows before the next fill or click.
+    - A live page takes a moment to connect, and a form filled before it has is lost. Put a form's fields and button inside `<fieldset disabled={!connected?(@socket)} class="contents">`, so a person, or a test, can only fill it once it will be kept.
 
     ## Words on the page
 
@@ -459,7 +457,10 @@ defmodule Phx.New.Generator do
         show_sensitive_data_on_connection_error: true
       ],
       test: [
-        database: {:literal, ~s|Path.expand("../#{app}_test.db", __DIR__)|},
+        # A browser run (CMS_E2E) commits its rows, so it has a database of its own.
+        database:
+          {:literal,
+           ~s|Path.expand("../#{app}_test\#{if System.get_env("CMS_E2E") in ~w(1 true), do: "_e2e"}.db", __DIR__)|},
         pool_size: 5,
         pool: Ecto.Adapters.SQL.Sandbox
       ],
@@ -568,6 +569,9 @@ defmodule Phx.New.Generator do
           true ->
             ""
         end
+
+      # A browser run (CMS_E2E) commits its rows, so it has a database of its own.
+      partition = if System.get_env("CMS_E2E") in ~w(1 true), do: partition <> "_e2e", else: partition
 
       """,
       test: [

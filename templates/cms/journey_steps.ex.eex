@@ -1,0 +1,12 @@
+defmodule JourneySteps do
+  @moduledoc """
+  What people do on the screens and what they then see, shared by the walks: each
+  step is a `session -> session` function on PhoenixTest's calls only, so steps
+  pipe and run with or without a browser.
+
+  One module per page or flow, in `journey_steps/`. A step that does something is
+  a verb (`adds_a_contact`); a step that checks is a state (`has_contact`). A step
+  takes what a person sees or a plain value, never a record.
+  """
+  use Boundary, top_level?: true, check: [aliases: true], deps: [], exports: :all
+end

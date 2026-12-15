@@ -30,7 +30,8 @@
             {ClientUtils.Check.NoDirectSendInSpex, []},
             {ClientUtils.Check.SpexDeniedCalls, []},
             {ClientUtils.Check.NoControlFlowInTests, []},
-            {ClientUtils.Check.JourneyCoverage, []}
+            {ClientUtils.Check.JourneyCoverage, []},
+            {ClientUtils.Check.WalkReach, []}
           ] ++
             if(File.exists?(".code_my_spec/credo_checks/local/checks.exs"),
               do: elem(Code.eval_file(".code_my_spec/credo_checks/local/checks.exs"), 0),
@@ -61,6 +62,7 @@
                      "test/**/*_test.exs",
                      "apps/**/test/**/*_test.exs",
                      "test/**/*_spex.exs",
+                     "test/support/**/*.ex",
                      "apps/**/test/**/*_spex.exs"
                    ]
                  }}

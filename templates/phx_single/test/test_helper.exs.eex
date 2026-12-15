@@ -1,12 +1,19 @@
-ExUnit.start()<%= if @ecto do %>
+<%= if @html do %># A walk's stages run in file order, so a plain `mix test` leaves them out: `just journeys`.
+ExUnit.start(exclude: [:journey])<% else %>ExUnit.start()<% end %><%= if @ecto do %>
 <%= @adapter_config[:test_setup_all] %><% end %><%= if @html do %>
 
-# Playwright is only there where its browsers are installed; a LiveView journey needs none.
-try do
-  _ = PhoenixTest.Playwright.Supervisor.start_link()
-  :ok
-rescue
-  _ -> :ok
+if JourneyCase.browser?() do
+<%= if @ecto do %>  # The server's own processes must see a walk's rows, so a browser run commits them.
+  Ecto.Adapters.SQL.Sandbox.mode(<%= @app_module %>.Repo, :auto)
+<% end %>  {:ok, _} = PhoenixTest.Playwright.Supervisor.start_link()
 end
 
-Application.put_env(:phoenix_test, :base_url, <%= @endpoint_module %>.url())<% end %>
+# CMS_JOURNEY_BASE_URL sends a browser walk to a deployed app.
+Application.put_env(
+  :phoenix_test,
+  :base_url,
+  ClientUtils.JourneyRemote.base_url(
+    System.get_env("CMS_JOURNEY_BASE_URL"),
+    <%= @endpoint_module %>.url()
+  )
+)<% end %>

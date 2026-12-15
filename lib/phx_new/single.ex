@@ -159,9 +159,12 @@ defmodule Phx.New.Single do
      "cms/spex_case.ex.eex": "test/support/spex_case.ex"}
   ])
 
-  # Journey tests (PhoenixTest, Playwright for a recorded demo); needs HTML.
+  # What every journey walk is written on (ClientUtils.JourneyCase); needs HTML.
   template(:cms_journey, [
-    {:eex, :project, "cms/journey_test_stage.ex.eex": "test/support/journey_test_stage.ex"}
+    {:eex, :project,
+     "cms/journey_case.ex.eex": "test/support/journeys/journey_case.ex",
+     "cms/journey_steps.ex.eex": "test/support/journeys/journey_steps.ex",
+     "cms/journey_world.ex.eex": "test/support/journeys/journey_world.ex"}
   ])
 
   # CodeMySpec hosting's files: copies of client_utils'
@@ -232,7 +235,7 @@ defmodule Phx.New.Single do
     mix_exs = Path.join(project.project_path, "mix.exs")
     File.write!(mix_exs, [Code.format_string!(File.read!(mix_exs)), "\n"])
 
-    # Journeys are walked in a browser Playwright drives, from the project's own assets folder.
+    # `just demo` walks the journeys in a browser Playwright drives, from the project's own assets folder.
     if project.binding[:html] do
       assets = Path.join(project.project_path, "assets")
       File.mkdir_p!(assets)

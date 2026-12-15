@@ -1,0 +1,10 @@
+defmodule JourneyWorld do
+  @moduledoc """
+  What exists before a walk begins, and what is outside the app: the people a
+  walk starts from, the mailbox a person reads. A walk calls it from `setup_all`.
+
+  Make the starting state through the app's own contexts, never the repo, with
+  names from `ClientUtils.JourneyRemote.unique/1`: a browser run commits its rows.
+  """
+  use Boundary, top_level?: true, deps: [<%= @app_module %>, <%= @web_namespace %>]
+end

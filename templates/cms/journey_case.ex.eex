@@ -1,0 +1,9 @@
+defmodule JourneyCase do
+  @moduledoc "The case every journey walk uses: `ClientUtils.JourneyCase`, with this app's names."
+  use Boundary, top_level?: true, deps: [<%= @app_module %>, <%= @web_namespace %><%= if @ecto do %>, <%= @test_namespace %><% end %>]
+
+  use ClientUtils.JourneyCase,
+    otp_app: :<%= @app_name %>,
+    router: <%= @web_namespace %>.Router,
+    sandbox: <%= if @ecto do %>&<%= @test_namespace %>.DataCase.setup_sandbox/1<% else %>&Function.identity/1<% end %>
+end

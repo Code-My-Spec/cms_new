@@ -6,5 +6,5 @@ defmodule <%= @test_namespace %> do
   layer is deliberately absent so support code cannot smuggle web concerns
   into unit tests.
   """
-  use Boundary, top_level?: true, deps: [<%= @app_module %>]
+  use Boundary, top_level?: true, deps: [<%= @app_module %>]<%= if @ecto do %>, exports: [DataCase]<% end %>
 end
