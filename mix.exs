@@ -115,7 +115,7 @@ defmodule Phx.New.MixProject do
       # phx_new as an optional application, which puts an installed phx_new
       # archive back on the code path, over this tree's own Phx.New modules.
       {:client_utils,
-       github: "Code-My-Spec/client_utils", tag: "v0.7.22", only: :test, runtime: false}
+       github: "Code-My-Spec/client_utils", tag: "v0.7.23", only: :test, runtime: false}
     ]
   end
 

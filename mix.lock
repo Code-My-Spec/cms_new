@@ -1,5 +1,5 @@
 %{
-  "client_utils": {:git, "https://github.com/Code-My-Spec/client_utils.git", "6cebdaade78eb4dfc435c6ab49500289dc3a7993", [tag: "v0.7.22"]},
+  "client_utils": {:git, "https://github.com/Code-My-Spec/client_utils.git", "b419e55b01cee01aa381d54056781f3de0a9343a", [tag: "v0.7.23"]},
   "db_connection": {:hex, :db_connection, "2.10.3", "9d641d9cb56ed7cd03d0f5520b64f023f8c9a2531944991c952aa38e8afd5405", [:mix], [{:telemetry, "~> 0.4 or ~> 1.0", [hex: :telemetry, repo: "hexpm", optional: false]}], "hexpm", "ff441940bfd9ef5cced632e0e36d4ac823abeb9cae2767203fb9b4ccd1bd83cb"},
   "decimal": {:hex, :decimal, "3.2.1", "32ac83ab7c5e4d6f023886f95c68679d867d688fda3b3ce943f1c02b7397773a", [:mix], [], "hexpm", "d965b1477e3265351fa10f545c318b057254873bee9b86b26e9ed5c474483c75"},
   "earmark_parser": {:hex, :earmark_parser, "1.4.44", "f20830dd6b5c77afe2b063777ddbbff09f9759396500cdbe7523efd58d7a339c", [:mix], [], "hexpm", "4778ac752b4701a5599215f7030989c989ffdc4f6df457c5f36938cc2d2a2750"},
