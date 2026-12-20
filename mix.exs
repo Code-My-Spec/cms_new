@@ -66,7 +66,7 @@ defmodule Phx.New.MixProject do
           "Jason Stiebs"
         ],
         licenses: ["MIT"],
-        links: %{"GitHub" => @scm_url},
+        links: %{"GitHub" => @scm_url, "Website" => "https://codemyspec.com/developers"},
         files: ~w(lib templates mix.exs README.md)
       ],
       source_url: @scm_url,
