@@ -55,8 +55,7 @@ defmodule Mix.Tasks.Cms.NewTest do
 
       controller = File.read!("#{name}/lib/#{name}_web/controllers/preview_login_controller.ex")
 
-      assert controller =~
-               "defp configured_key,\n    do: Application.get_env(:#{name}, :deploy_key)"
+      refute controller =~ "configured_key, do: Application"
     end)
   end
 
