@@ -490,7 +490,8 @@ defmodule Phx.New.Generator do
         username: user,
         password: pass,
         hostname: "localhost",
-        database: "#{app}_dev",
+        # DATABASE_NAME: each working copy `just serve` starts has its own.
+        database: {:literal, ~s|System.get_env("DATABASE_NAME", "#{app}_dev")|},
         stacktrace: true,
         show_sensitive_data_on_connection_error: true,
         pool_size: 10
