@@ -1,7 +1,7 @@
 defmodule Phx.New.Generator do
   @moduledoc false
   import Mix.Generator
-  alias Phx.New.{Project}
+  alias Phx.New.{Format, Project}
 
   @phoenix Path.expand("../..", __DIR__)
   @phoenix_version Version.parse!(Mix.Project.config()[:version])
@@ -91,7 +91,7 @@ defmodule Phx.New.Generator do
 
         :eex ->
           contents = mod.render(name, source, project.binding)
-          create_file(target, contents)
+          create_file(target, Format.format(contents, target))
       end
     end
   end
