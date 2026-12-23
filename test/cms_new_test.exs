@@ -37,6 +37,29 @@ defmodule Mix.Tasks.Cms.NewTest do
     |> Enum.join("\n")
   end
 
+  # The generated CI starts with `mix format --check-formatted`. There are no
+  # deps here to format with, so this checks what a name changes: no line of
+  # code is longer than the formatter allows, and none lost its style.
+  test "an app with a long name is formatted" do
+    in_tmp("an app with a long name is formatted", fn ->
+      name = "another_rather_long_project_name_that_someone_could_well_type"
+      Mix.Tasks.Cms.New.run([name, "--binary-id", "--no-install"])
+
+      for file <- Path.wildcard("#{name}/**/*.{ex,exs}"),
+          contents = File.read!(file) do
+        assert contents == contents |> Phx.New.Format.format(file) |> IO.iodata_to_binary(), file
+      end
+
+      router = File.read!("#{name}/lib/#{name}_web/router.ex")
+      assert router =~ "plug :accepts, [\"html\"]"
+
+      controller = File.read!("#{name}/lib/#{name}_web/controllers/preview_login_controller.ex")
+
+      assert controller =~
+               "defp configured_key,\n    do: Application.get_env(:#{name}, :deploy_key)"
+    end)
+  end
+
   test "generated project satisfies the ProjectSetup steps" do
     in_tmp("cms new", fn ->
       Mix.Tasks.Cms.New.run([@app_name])
@@ -229,7 +252,8 @@ defmodule Mix.Tasks.Cms.NewTest do
         callers ++
           destinations ++
           [
-            {"Dockerfile", Hosting.render("docker/Dockerfile", Hosting.toolchain() ++ [npm: false] ++ assigns)},
+            {"Dockerfile",
+             Hosting.render("docker/Dockerfile", Hosting.toolchain() ++ [npm: false] ++ assigns)},
             {"config/deploy.yml", Hosting.render("kamal/deploy.yml", assigns)},
             {".kamal/secrets", Hosting.render("kamal/secrets", assigns)},
             {".kamal/secrets-common", Hosting.render("kamal/secrets-common", assigns)},

@@ -283,7 +283,8 @@ defmodule Phx.New.Single do
           {"cms/spex_case.ex.eex", "test/support/#{app}_spex_case.ex"}
         ] do
       contents = render(:cms_extra, template, project.binding)
-      Mix.Generator.create_file(Path.join(project.project_path, target), contents)
+      target = Path.join(project.project_path, target)
+      Mix.Generator.create_file(target, Phx.New.Format.format(contents, target))
     end
 
     # Spec directories the harness writes into. `.gitkeep` files rather than
@@ -333,10 +334,9 @@ defmodule Phx.New.Single do
         |> String.replace(":lib_web_name", project.lib_web_name)
         |> String.replace(":app", project.app)
 
-      Mix.Generator.create_file(
-        Path.join(project.project_path, target),
-        render(:hosting, to_string(source), [env: env] ++ assigns)
-      )
+      target = Path.join(project.project_path, target)
+      contents = render(:hosting, to_string(source), [env: env] ++ assigns)
+      Mix.Generator.create_file(target, Phx.New.Format.format(contents, target))
     end
 
     # The Dockerfile copies envs/, where provisioning writes each
