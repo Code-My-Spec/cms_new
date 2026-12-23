@@ -59,6 +59,15 @@ defmodule Mix.Tasks.Cms.NewTest do
     end)
   end
 
+  test "a working copy started by just serve uses the database it was given" do
+    in_tmp("dev database", fn ->
+      Mix.Tasks.Cms.New.run([@app_name])
+
+      assert File.read!("#{@app_name}/config/dev.exs") =~
+               ~s|database: System.get_env("DATABASE_NAME", "#{@app_name}_dev")|
+    end)
+  end
+
   test "generated project satisfies the ProjectSetup steps" do
     in_tmp("cms new", fn ->
       Mix.Tasks.Cms.New.run([@app_name])
